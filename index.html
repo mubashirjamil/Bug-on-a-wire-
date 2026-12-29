@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Bug on a Wire 3D</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%231d3557'/><path d='M0 40 Q32 50 64 40' stroke='%23e9c46a' stroke-width='3' fill='none'/><ellipse cx='32' cy='33' rx='12' ry='8' fill='%23e76f51'/><circle cx='44' cy='32' r='5' fill='%23264653'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-container"></div>
+
+      <!-- Active Gameplay HUD -->
+      <div id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="hud-card score-card">
+            <div class="hud-label">SCORE · <span id="hud-base-mult" class="mult-text">1×</span></div>
+            <div class="score-row">
+              <span id="hud-score" class="mono">0</span>
+              <span id="hud-combo" class="combo-badge hidden">x1</span>
+            </div>
+            <div class="hud-currencies">
+              <span>🪙 <b id="hud-coins" class="mono">0</b></span>
+              <span>🔑 <b id="hud-keys" class="mono">0</b></span>
+            </div>
+          </div>
+
+          <!-- Top-Left Live High Score Table -->
+          <div class="hud-card hud-hs-table-card">
+            <div class="hud-label" style="margin-bottom:4px;">HIGH SCORES</div>
+            <table class="hud-hs-table">
+              <thead>
+                <tr><th>#</th><th>SCORE</th><th>LVL</th></tr>
+              </thead>
+              <tbody id="hud-hs-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="new-best-pill" class="new-best-pill hidden">NEW BEST!</div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-card level-card">
+            <div class="level-top-row">
+              <span id="hud-level-badge" class="level-badge">LVL 1</span>
+              <span id="hud-mode-badge" class="mode-badge wire">WIRE</span>
+              <span id="hud-level-name" class="level-name">Sunny Coastline</span>
+              <span id="hud-distance" class="mono dist-text">0m</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+          <div id="hud-daily-word" class="daily-word-hud"></div>
+          <div id="hud-powerups" class="powerups-row"></div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-hud-board" class="board-hud-btn" type="button" title="Activate Hoverboard Shield (B)">
+            <span>🛹</span>
+            <b id="hud-boards" class="mono">3</b>
+            <small>B</small>
+          </button>
+          <div id="hud-lives" class="hud-card lives-card" title="Lives"></div>
+          <div class="hud-actions">
+            <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound"></button>
+            <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle floating control hint during first seconds of play -->
+      <div id="control-hint" class="control-hint hidden">
+        <span><kbd>←</kbd><kbd>→</kbd> Lane</span>
+        <span><kbd>↑</kbd><kbd>Space</kbd> Jump</span>
+        <span><kbd>↓</kbd> Slide</span>
+        <span><kbd>B</kbd> Hoverboard</span>
+      </div>
+
+      <!-- Live Banner (Level-Up / Portal / Power-Up / Mission Complete) -->
+      <div id="level-banner" class="level-banner hidden">
+        <div class="banner-eyebrow" id="banner-eyebrow">LEVEL 2</div>
+        <div class="banner-title" id="banner-title">Jet Ski Rush!</div>
+        <div class="banner-sub" id="banner-sub">Hit ramps & dodge buoys!</div>
+      </div>
+
+      <!-- Title / Menu Overlay -->
+      <div id="screen-title" class="overlay title-overlay">
+        <div class="title-top-bar">
+          <div class="top-nav-group">
+            <button id="btn-title-scores" class="pill-btn" type="button">🏆 Scores</button>
+            <button id="btn-title-crew" class="pill-btn" type="button">🪲 Crew</button>
+            <button id="btn-title-shop" class="pill-btn" type="button">🛒 Shop</button>
+            <button id="btn-title-missions" class="pill-btn" type="button">🎯 Quests <span id="quests-badge" class="quests-badge hidden">0</span></button>
+          </div>
+          <div class="top-nav-group">
+            <div class="currency-pill">🪙 <span id="title-coins" class="mono">0</span> · 🔑 <span id="title-keys" class="mono">0</span> · 🛹 <span id="title-boards" class="mono">0</span></div>
+            <button id="btn-quality" class="pill-btn" type="button" title="Toggle Graphics Quality">ULTRA</button>
+            <button id="btn-title-mute" class="icon-btn glass-btn" title="Toggle Sound" aria-label="Toggle Sound"></button>
+          </div>
+        </div>
+
+        <div class="title-hero">
+          <div class="title-chip">3D GTA CHASE · 7 MODES · CREW · MISSIONS · DAILY WORD</div>
+          <h1 class="game-title">BUG <span>ON A</span> WIRE <em>3D</em></h1>
+          <p class="game-tagline">
+            Race swooping crows across power wires, hydro jet skis, supercars & roaring subway trains.
+          </p>
+
+          <div class="title-cta-row">
+            <button id="btn-play" class="primary-btn" type="button">
+              <span class="play-triangle"></span>
+              PLAY
+            </button>
+          </div>
+
+          <div class="level-select-wrap">
+            <div class="mini-label">GAME MODE (LIVE PREVIEW)</div>
+            <div id="mode-pills" class="level-pills">
+              <button type="button" class="lvl-pill mode-pill active" data-mode="auto">⚡ All Modes</button>
+              <button type="button" class="lvl-pill mode-pill" data-mode="wire">🪰 Wire</button>
+              <button type="button" class="lvl-pill mode-pill" data-mode="jetski">🚤 Jet Ski</button>
+              <button type="button" class="lvl-pill mode-pill" data-mode="subway">🚆 Subway</button>
+              <button type="button" class="lvl-pill mode-pill" data-mode="highway">🏎️ Highway</button>
+              <button type="button" class="lvl-pill mode-pill" data-mode="sky">🦅 Sky Glider</button>
+              <button type="button" class="lvl-pill mode-pill" data-mode="lava">🌋 Lava</button>
+              <button type="button" class="lvl-pill mode-pill" data-mode="ice">❄️ Ice Slide</button>
+            </div>
+          </div>
+
+          <div class="level-select-wrap compact-gap">
+            <div class="mini-label">START LEVEL</div>
+            <div id="level-pills" class="level-pills"></div>
+          </div>
+        </div>
+
+        <div class="title-footer">
+          <span id="title-best-summary" class="mono">BEST: 0</span>
+        </div>
+      </div>
+
+      <!-- High Scores Modal -->
+      <div id="modal-scores" class="overlay modal-overlay hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>High Scores</h2>
+            <button id="btn-close-scores" class="icon-btn small-btn" aria-label="Close">✕</button>
+          </div>
+          <div id="leaderboard-list" class="leaderboard-list"></div>
+          <div class="panel-footer">
+            <button id="btn-clear-scores" class="ghost-btn danger-text" type="button">Reset Scores</button>
+            <button id="btn-scores-ok" class="primary-btn compact-btn" type="button">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Core Crew Modal -->
+      <div id="modal-crew" class="overlay modal-overlay hidden">
+        <div class="panel wide-panel">
+          <div class="panel-header">
+            <h2>🪲 Core Crew</h2>
+            <button id="btn-close-crew" class="icon-btn small-btn" aria-label="Close">✕</button>
+          </div>
+          <div id="crew-grid" class="crew-grid"></div>
+        </div>
+      </div>
+
+      <!-- Shop & Power-Up Upgrades Modal -->
+      <div id="modal-shop" class="overlay modal-overlay hidden">
+        <div class="panel wide-panel">
+          <div class="panel-header">
+            <h2>🛒 Shop & Upgrades</h2>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="currency-pill">🪙 <span id="shop-coins" class="mono">0</span></span>
+              <button id="btn-close-shop" class="icon-btn small-btn" aria-label="Close">✕</button>
+            </div>
+          </div>
+          <div class="mini-label" style="margin-bottom:8px;">ITEMS & MYSTERY BOXES</div>
+          <div id="shop-items-grid" class="shop-grid"></div>
+          <div class="mini-label" style="margin:14px 0 8px;">POWER-UP UPGRADES (DURATION)</div>
+          <div id="shop-upgrades-grid" class="upgrades-grid"></div>
+        </div>
+      </div>
+
+      <!-- Missions, Daily (15) & Weekly (45) Quests Modal -->
+      <div id="modal-missions" class="overlay modal-overlay hidden">
+        <div class="panel wide-panel">
+          <div class="panel-header">
+            <h2>🎯 Quests & Missions</h2>
+            <button id="btn-close-missions" class="icon-btn small-btn" aria-label="Close">✕</button>
+          </div>
+          <div class="quest-tabs">
+            <button type="button" class="lvl-pill qtab-btn active" data-qtab="missions">Multiplier Missions</button>
+            <button type="button" class="lvl-pill qtab-btn" data-qtab="daily">Daily (15)</button>
+            <button type="button" class="lvl-pill qtab-btn" data-qtab="weekly">Weekly (45)</button>
+          </div>
+
+          <div id="qpane-missions">
+            <div class="mult-banner">
+              <div>
+                <div class="mini-label">BASE SCORE MULTIPLIER</div>
+                <div class="mult-sub">Complete missions to reach 30× max!</div>
+              </div>
+              <div id="missions-mult-val" class="mult-big mono">1×</div>
+            </div>
+            <div id="missions-list" class="missions-list"></div>
+            <div class="daily-word-panel">
+              <div class="mini-label">DAILY WORD HUNT (REWARD: 🎁 BOX + 300🪙 + 🔑 KEY)</div>
+              <div id="daily-word-modal" class="daily-word-tiles"></div>
+            </div>
+          </div>
+
+          <div id="qpane-daily" class="hidden">
+            <div class="quest-header-bar">
+              <div>
+                <span class="mini-label">24-HOUR REFRESH</span>
+                <div id="daily-countdown" class="mono quest-timer">Resets in 24h 00m</div>
+              </div>
+              <button id="btn-claim-all-daily" class="primary-btn compact-btn" type="button">Claim All</button>
+            </div>
+            <div id="daily-quests-list" class="missions-list quest-scroll"></div>
+          </div>
+
+          <div id="qpane-weekly" class="hidden">
+            <div class="quest-header-bar">
+              <div>
+                <span class="mini-label">7-DAY REFRESH</span>
+                <div id="weekly-countdown" class="mono quest-timer">Resets in 7d 0h</div>
+              </div>
+              <button id="btn-claim-all-weekly" class="primary-btn compact-btn" type="button">Claim All</button>
+            </div>
+            <div id="weekly-quests-list" class="missions-list quest-scroll"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mystery Box Opening Reveal Modal -->
+      <div id="modal-mystery" class="overlay modal-overlay hidden">
+        <div class="panel compact-panel">
+          <div class="panel-eyebrow">MYSTERY BOX OPENED!</div>
+          <div id="mystery-icon" class="mystery-reveal-icon">🎁</div>
+          <h2 id="mystery-label" class="panel-title">200 Coins</h2>
+          <button id="btn-mystery-ok" class="primary-btn" type="button">Awesome!</button>
+        </div>
+      </div>
+
+      <!-- Revive With Key Prompt ("Save Me!") -->
+      <div id="modal-revive" class="overlay modal-overlay hidden">
+        <div class="panel compact-panel">
+          <div class="panel-eyebrow">CRASHED!</div>
+          <h2 class="panel-title">Save Me?</h2>
+          <p class="game-tagline" style="margin:0 auto 18px;font-size:14px;">
+            Keep your score & streak alive with a crash-protection Hoverboard!
+          </p>
+          <div class="panel-actions-col">
+            <button id="btn-revive-yes" class="primary-btn" type="button">🔑 Revive (1 Key)</button>
+            <button id="btn-revive-no" class="ghost-btn" type="button">End Run</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="screen-pause" class="overlay modal-overlay hidden">
+        <div class="panel compact-panel">
+          <div class="panel-eyebrow">PAUSED</div>
+          <h2 class="panel-title">Take a Breather</h2>
+          <div class="pause-controls-grid">
+            <div><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd><span>Switch Lane</span></div>
+            <div><kbd>↑</kbd> / <kbd>Space</kbd><span>Jump / Vault</span></div>
+            <div><kbd>↓</kbd> / <kbd>S</kbd><span>Slide / Drop</span></div>
+            <div><kbd>B</kbd><span>Hoverboard Shield</span></div>
+          </div>
+          <div class="panel-actions-col">
+            <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+            <div class="btn-row">
+              <button id="btn-pause-restart" class="secondary-btn" type="button">Restart</button>
+              <button id="btn-pause-menu" class="ghost-btn" type="button">Menu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="screen-gameover" class="overlay modal-overlay hidden">
+        <div class="panel gameover-panel">
+          <div id="go-badge" class="panel-eyebrow">WIPED OUT</div>
+          <h2 id="go-title" class="panel-title">Run Complete</h2>
+          <div class="go-score-hero">
+            <div class="go-score-label">FINAL SCORE</div>
+            <div id="go-score" class="go-score-val mono">0</div>
+            <div id="go-new-best" class="new-best-pill inline hidden">NEW HIGH SCORE!</div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-k">LEVEL</div>
+              <div id="go-level" class="stat-v mono">1</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">DISTANCE</div>
+              <div id="go-distance" class="stat-v mono">0m</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">COINS</div>
+              <div id="go-coins" class="stat-v mono">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">MAX COMBO</div>
+              <div id="go-combo" class="stat-v mono">x1</div>
+            </div>
+          </div>
+
+          <div class="go-board-wrap">
+            <div class="mini-label">TOP SCORES</div>
+            <div id="go-leaderboard" class="leaderboard-list compact"></div>
+          </div>
+
+          <div class="panel-actions-col">
+            <button id="btn-retry" class="primary-btn" type="button">Play Again</button>
+            <button id="btn-go-menu" class="ghost-btn" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

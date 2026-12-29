@@ -1,0 +1,18 @@
+{
+  "name": "bug-on-a-wire",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}
